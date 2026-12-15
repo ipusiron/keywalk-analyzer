@@ -607,9 +607,28 @@ function bind(){
 
 // テーマ切り替え
 function initTheme() {
-  document.getElementById('theme-toggle').addEventListener('click', () => {
-    const value = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-    document.documentElement.dataset.theme = value;
+  const button = document.getElementById('theme-toggle');
+  const root = document.documentElement;
+  const scheme = matchMedia('(prefers-color-scheme: dark)');
+  function apply(value) {
+    root.dataset.theme = value;
+    button.setAttribute('aria-pressed', String(value === 'dark'));
+  }
+  function followSystem(event) {
+    apply(event.matches ? 'dark' : 'light');
+    renderAll();
+  }
+  if (root.dataset.themeSource === 'system') {
+    apply(scheme.matches ? 'dark' : 'light');
+    scheme.addEventListener('change', followSystem);
+  } else {
+    apply(root.dataset.theme);
+  }
+  button.addEventListener('click', () => {
+    scheme.removeEventListener('change', followSystem);
+    delete root.dataset.themeSource;
+    const value = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    apply(value);
     try { localStorage.setItem('theme', value); } catch {}
     renderAll();
   });
